@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>آلة حاسبة احترافية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        .calc-btn {
+            transition: all 0.2s ease;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        .calc-btn:active {
+            transform: scale(0.92);
+        }
+        .display-area {
+            word-wrap: break-word;
+            word-break: break-all;
+            min-height: 80px;
+        }
+        /* منع التكبير التلقائي في آيفون عند الضغط */
+        input, button { font-size: 16px; }
+    </style>
+</head>
+<body class="p-4">
+
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-6 overflow-hidden">
+        <!-- منطقة العرض -->
+        <div class="bg-black/20 rounded-2xl p-4 mb-6 text-left" dir="ltr">
+            <div id="previous-operand" class="text-white/50 text-sm h-6 overflow-hidden"></div>
+            <div id="current-operand" class="display-area text-white text-4xl font-light flex items-center justify-end">0</div>
+        </div>
+
+        <!-- لوحة الأزرار -->
+        <div class="grid grid-cols-4 gap-3">
+            <!-- الصف الأول -->
+            <button onclick="clearDisplay()" class="calc-btn col-span-2 bg-red-500/80 hover:bg-red-500 text-white p-4 rounded-2xl font-bold text-xl">AC</button>
+            <button onclick="deleteNumber()" class="calc-btn bg-white/10 hover:bg-white/20 text-white p-4 rounded-2xl font-bold text-xl">DEL</button>
+            <button onclick="appendOperator('/')" class="calc-btn bg-orange-500/80 hover:bg-orange-500 text-white p-4 rounded-2xl font-bold text-xl">÷</button>
+
+            <!-- الصف الثاني -->
+            <button onclick="appendNumber('7')" class="calc-btn bg-white/5 hover:bg-white/10 text-white p-4 rounded-2xl text-xl">7</button>
+            <button onclick="appendNumber('8')" class="calc-btn bg-white/5 hover:bg-white/10 text-white p-4 rounded-2xl text-xl">8</button>
+            <button onclick="appendNumber('9')" class="calc-btn bg-white/5 hover:bg-white/10 text-white p-4 rounded-2xl text-xl">9</button>
+            <button onclick="appendOperator('*')" class="calc-btn bg-orange-500/80 hover:bg-orange-500 text-white p-4 rounded-2xl font-bold text-xl">×</button>
+
+            <!-- الصف الثالث -->
+            <button onclick="appendNumber('4')" class="calc-btn bg-white/5 hover:bg-white/10 text-white p-4 rounded-2xl text-xl">4</button>
+            <button onclick="appendNumber('5')" class="calc-btn bg-white/5 hover:bg-white/10 text-white p-4 rounded-2xl text-xl">5</button>
+            <button onclick="appendNumber('6')" class="calc-btn bg-white/5 hover:bg-white/10 text-white p-4 rounded-2xl text-xl">6</button>
+            <button onclick="appendOperator('-')" class="calc-btn bg-orange-500/80 hover:bg-orange-500 text-white p-4 rounded-2xl font-bold text-xl">−</button>
+
+            <!-- الصف الرابع -->
+            <button onclick="appendNumber('1')" class="calc-btn bg-white/5 hover:bg-white/10 text-white p-4 rounded-2xl text-xl">1</button>
+            <button onclick="appendNumber('2')" class="calc-btn bg-white/5 hover:bg-white/10 text-white p-4 rounded-2xl text-xl">2</button>
+            <button onclick="appendNumber('3')" class="calc-btn bg-white/5 hover:bg-white/10 text-white p-4 rounded-2xl text-xl">3</button>
+            <button onclick="appendOperator('+')" class="calc-btn bg-orange-500/80 hover:bg-orange-500 text-white p-4 rounded-2xl font-bold text-xl">+</button>
+
+            <!-- الصف الخامس -->
+            <button onclick="appendNumber('0')" class="calc-btn col-span-2 bg-white/5 hover:bg-white/10 text-white p-4 rounded-2xl text-xl">0</button>
+            <button onclick="appendNumber('.')" class="calc-btn bg-white/5 hover:bg-white/10 text-white p-4 rounded-2xl text-xl">.</button>
+            <button onclick="calculate()" class="calc-btn bg-green-500/80 hover:bg-green-500 text-white p-4 rounded-2xl font-bold text-xl">=</button>
+        </div>
+        
+        <div class="mt-6 text-center text-white/30 text-xs">
+            آلة حاسبة ذكية © 2024
+        </div>
+    </div>
+
+    <script>
+        const currentDisplay = document.getElementById('current-operand');
+        const previousDisplay = document.getElementById('previous-operand');
+        let currentOperand = '0';
+        let previousOperand = '';
+        let operation = undefined;
+
+        function updateDisplay() {
+            currentDisplay.innerText = currentOperand;
+            if (operation != null) {
+                previousDisplay.innerText = `${previousOperand} ${operation}`;
+            } else {
+                previousDisplay.innerText = '';
+            }
+        }
+
+        function appendNumber(number) {
+            if (number === '.' && currentOperand.includes('.')) return;
+            if (currentOperand === '0' && number !== '.') {
+                currentOperand = number.toString();
+            } else {
+                currentOperand = currentOperand.toString() + number.toString();
+            }
+            updateDisplay();
+        }
+
+        function appendOperator(op) {
+            if (currentOperand === '') return;
+            if (previousOperand !== '') {
+                calculate();
+            }
+            operation = op;
+            previousOperand = currentOperand;
+            currentOperand = '0';
+            updateDisplay();
+        }
+
+        function clearDisplay() {
+            currentOperand = '0';
+            previousOperand = '';
+            operation = undefined;
+            updateDisplay();
+        }
+
+        function deleteNumber() {
+            if (currentOperand === '0') return;
+            currentOperand = currentOperand.toString().slice(0, -1);
+            if (currentOperand === '') currentOperand = '0';
+            updateDisplay();
+        }
+
+        function calculate() {
+            let computation;
+            const prev = parseFloat(previousOperand);
+            const current = parseFloat(currentOperand);
+            if (isNaN(prev) || isNaN(current)) return;
+
+            switch (operation) {
+                case '+':
+                    computation = prev + current;
+                    break;
+                case '-':
+                    computation = prev - current;
+                    break;
+                case '*':
+                    computation = prev * current;
+                    break;
+                case '/':
+                    if (current === 0) {
+                        alert("لا يمكن القسمة على صفر!");
+                        clearDisplay();
+                        return;
+                    }
+                    computation = prev / current;
+                    break;
+                default:
+                    return;
+            }
+            
+            // تقريب النتيجة لتجنب مشاكل الفاصلة العائمة الطويلة
+            currentOperand = Math.round(computation * 1000000) / 1000000;
+            operation = undefined;
+            previousOperand = '';
+            updateDisplay();
+        }
+
+        // دعم لوحة المفاتيح
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= 0 && e.key <= 9) appendNumber(e.key);
+            if (e.key === '.') appendNumber('.');
+            if (e.key === '=' || e.key === 'Enter') calculate();
+            if (e.key === 'Backspace') deleteNumber();
+            if (e.key === 'Escape') clearDisplay();
+            if (['+', '-', '*', '/'].includes(e.key)) appendOperator(e.key);
+        });
+    </script>
+</body>
+</html>
+
